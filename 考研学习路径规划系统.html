@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考研学习路径规划系统 · 基于用户学习画像</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<style>
+:root{
+  --bg:#f4f6fb; --panel:#ffffff; --ink:#101c33; --ink-2:#33425c; --muted:#7d8aa1;
+  --line:#e7ecf6; --brand:#2b5ce6; --brand-2:#5b8cff; --brand-soft:#eef3ff;
+  --ok:#14a06f; --ok-soft:#e6f7f0; --warn:#dd9526; --warn-soft:#fdf3e2;
+  --bad:#e05555; --bad-soft:#fdecec; --navy:#0d1830; --navy-2:#16233f;
+  --r:14px; --shadow:0 1px 2px rgba(16,32,64,.04),0 10px 26px rgba(16,32,64,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  background:var(--bg); color:var(--ink); font-size:14px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.2px}
+p{margin:0}
+a{color:var(--brand);text-decoration:none}
+
+/* ===== 布局 ===== */
+.app{display:flex;min-height:100vh}
+.side{
+  width:224px;flex:0 0 224px;background:linear-gradient(180deg,var(--navy) 0%,var(--navy-2) 100%);
+  color:#fff;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:22px 14px 16px;
+}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px 18px;border-bottom:1px solid rgba(255,255,255,.09)}
+.brand-mark{
+  width:34px;height:34px;border-radius:10px;flex:0 0 34px;
+  background:linear-gradient(135deg,#5b8cff,#2b5ce6);display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:15px;letter-spacing:-1px;box-shadow:0 6px 16px rgba(43,92,230,.45)
+}
+.brand-txt{display:flex;flex-direction:column;line-height:1.25}
+.brand-txt b{font-size:14px;letter-spacing:.3px}
+.brand-txt span{font-size:10.5px;color:#8fa1c4;letter-spacing:.6px;text-transform:uppercase}
+.nav{margin-top:16px;display:flex;flex-direction:column;gap:3px}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:#b9c6de;
+  font-size:13.5px;transition:.16s;text-align:left;width:100%
+}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.on{background:linear-gradient(90deg,rgba(91,140,255,.26),rgba(91,140,255,.08));color:#fff;box-shadow:inset 0 0 0 1px rgba(91,140,255,.35)}
+.nav-ico{width:16px;text-align:center;font-size:13px;opacity:.95}
+.nav-item .dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:#ffb64d}
+.side-foot{margin-top:auto;padding:12px 10px 0;border-top:1px solid rgba(255,255,255,.09)}
+.side-foot .who{display:flex;gap:9px;align-items:center}
+.avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#5b8cff,#8f6bff);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.side-foot .who b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:138px}
+.side-foot .who span{display:block;font-size:10.5px;color:#8fa1c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:138px}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{
+  position:sticky;top:0;z-index:20;background:rgba(244,246,251,.88);backdrop-filter:blur(10px);
+  padding:18px 30px 12px;border-bottom:1px solid rgba(231,236,246,.9);
+  display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap
+}
+.topbar h1{font-size:21px}
+.topbar .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.top-right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;
+  background:#fff;border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);box-shadow:0 1px 2px rgba(16,32,64,.03)
+}
+.pill b{color:var(--brand);font-weight:700}
+.pill.warn b{color:var(--warn)}
+.content{padding:22px 30px 60px;max-width:1420px;width:100%}
+
+/* ===== 通用组件 ===== */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.pad{padding:18px 20px}
+.card-h{display:flex;align-items:center;gap:10px;padding:15px 20px;border-bottom:1px solid var(--line)}
+.card-h h3{font-size:14px}
+.card-h .hint{font-size:11.5px;color:var(--muted);font-weight:400}
+.card-h .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+.grid{display:grid;gap:16px;align-items:start}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g-2-1{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}
+.g-1-2{grid-template-columns:minmax(0,1fr) minmax(0,1.75fr)}
+@media(max-width:1180px){.g4{grid-template-columns:repeat(2,1fr)}.g-2-1,.g-1-2,.g3{grid-template-columns:1fr}}
+@media(max-width:820px){.g2{grid-template-columns:1fr}.side{display:none}}
+
+.kpi{padding:16px 18px;position:relative;overflow:hidden}
+.kpi .lab{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.kpi .val{font-size:26px;font-weight:800;letter-spacing:-.6px;margin-top:6px;display:flex;align-items:baseline;gap:5px}
+.kpi .val em{font-style:normal;font-size:12px;font-weight:500;color:var(--muted)}
+.kpi .foot{font-size:11.5px;color:var(--muted);margin-top:4px}
+.kpi .spark{position:absolute;right:14px;bottom:12px;opacity:.9}
+.kpi.brand{background:linear-gradient(140deg,#22409c,#2b5ce6 60%,#4a7bf5);border-color:transparent;color:#fff}
+.kpi.brand .lab,.kpi.brand .val em,.kpi.brand .foot{color:rgba(255,255,255,.78)}
+.kpi.brand:after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;right:-40px;top:-50px;background:rgba(255,255,255,.1)}
+
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px;border-radius:9px;font-size:12.5px;font-weight:500;border:1px solid var(--line);background:#fff;color:var(--ink-2);transition:.15s}
+.btn:hover{border-color:#c9d6ee;background:#fafbff}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(43,92,230,.22)}
+.btn.primary:hover{background:#2450cf}
+.btn.ghost{background:transparent}
+.btn.sm{height:26px;padding:0 9px;font-size:11.5px;border-radius:7px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;line-height:1.7;background:var(--brand-soft);color:var(--brand);border:1px solid rgba(43,92,230,.14)}
+.chip.ok{background:var(--ok-soft);color:var(--ok);border-color:rgba(20,160,111,.16)}
+.chip.warn{background:var(--warn-soft);color:#a8721a;border-color:rgba(221,149,38,.2)}
+.chip.bad{background:var(--bad-soft);color:var(--bad);border-color:rgba(224,85,85,.16)}
+.chip.grey{background:#f2f5fb;color:var(--muted);border-color:var(--line)}
+
+.bar{height:7px;border-radius:999px;background:#eef2f9;overflow:hidden}
+.bar > i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand-2),var(--brand));transition:width .5s}
+
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;color:var(--muted);font-weight:500;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{font-size:13px;padding:10px;border-bottom:1px solid #f1f4fa;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#fafbff}
+
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;color:var(--muted)}
+.input,select.input{height:36px;border:1px solid var(--line);border-radius:9px;padding:0 11px;background:#fcfdff;outline:none;transition:.15s;width:100%}
+.input:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(91,140,255,.13);background:#fff}
+input[type=range]{-webkit-appearance:none;appearance:none;height:5px;border-radius:99px;background:#e6ecf8;width:100%;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid var(--brand);box-shadow:0 2px 6px rgba(43,92,230,.3);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--brand);cursor:pointer}
+.seg{display:inline-flex;background:#f2f5fb;border-radius:9px;padding:3px;gap:2px}
+.seg button{height:26px;padding:0 11px;border-radius:7px;font-size:12px;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 3px rgba(16,32,64,.1)}
+hr.sep{border:none;border-top:1px dashed var(--line);margin:14px 0}
+
+.muted{color:var(--muted)}
+.tiny{font-size:11.5px}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.scroll-x{overflow-x:auto}
+
+/* 任务卡 */
+.task{display:flex;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:#fff;transition:.15s}
+.task:hover{border-color:#cfdcf3;box-shadow:0 6px 18px rgba(16,32,64,.05)}
+.task .tick{width:20px;height:20px;border-radius:6px;border:1.5px solid #c9d5ea;flex:0 0 20px;margin-top:2px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.task.done .tick{background:var(--ok);border-color:var(--ok)}
+.task.done .t-name{color:var(--muted);text-decoration:line-through}
+.task .t-body{flex:1;min-width:0}
+.task .t-name{font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.task .t-meta{font-size:11.5px;color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+.task .t-acts{display:flex;gap:6px;align-items:center}
+
+/* 图谱 */
+.kg-wrap{position:relative;overflow:auto;padding:8px 4px 20px}
+.kg-svg{display:block}
+.kg-node{cursor:pointer}
+.kg-node rect{transition:.15s}
+.kg-node:hover rect{filter:brightness(1.04);stroke-width:2}
+.kg-node.dim{opacity:.25}
+.kg-chap-lab{font-size:11.5px;fill:#8b98ad;font-weight:500}
+.legend{display:flex;gap:14px;align-items:center;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+
+/* 弹层 */
+.modal-mask{position:fixed;inset:0;background:rgba(13,24,48,.45);backdrop-filter:blur(3px);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:16px;width:min(560px,100%);max-height:86vh;overflow:auto;box-shadow:0 30px 70px rgba(9,17,35,.3)}
+.modal-h{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal-h h3{font-size:15px}
+.modal-b{padding:18px 20px}
+.modal-f{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.x{margin-left:auto;width:26px;height:26px;border-radius:7px;color:var(--muted);font-size:16px;line-height:1}
+.x:hover{background:#f2f5fb;color:var(--ink)}
+
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(14px);background:#101c33;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 12px 30px rgba(9,17,35,.3)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.empty{padding:34px 20px;text-align:center;color:var(--muted);font-size:13px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #eef2f9;font-size:12.5px}
+.kv:last-child{border-bottom:none}
+.kv b{font-weight:600}
+.num-badge{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--muted)}
+
+.slider-row{display:grid;grid-template-columns:96px 1fr 46px;gap:10px;align-items:center}
+.plan-day{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.plan-day .dh{display:flex;align-items:center;gap:8px;padding:9px 13px;background:#fafbff;border-bottom:1px solid var(--line);font-size:12.5px}
+.plan-day .dh b{font-weight:600}
+.plan-day .dh .sum{margin-left:auto;color:var(--muted);font-size:11.5px}
+.plan-item{display:flex;gap:9px;align-items:center;padding:8px 13px;border-bottom:1px dashed #f0f3fa;font-size:12.5px}
+.plan-item:last-child{border-bottom:none}
+.plan-item .idx{width:17px;height:17px;border-radius:5px;background:#f2f5fb;color:var(--muted);font-size:10px;display:flex;align-items:center;justify-content:center;flex:0 0 17px}
+.plan-item .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan-item .pm{color:var(--muted);font-size:11px;white-space:nowrap}
+.tag{font-size:10.5px;padding:1px 6px;border-radius:5px;background:#f2f5fb;color:var(--muted);white-space:nowrap}
+.tag.new{background:#eef3ff;color:#2b5ce6}
+.tag.prac{background:#e8f7f1;color:#0f8f63}
+.tag.rev{background:#fdf3e2;color:#a8721a}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-mark">考</div>
+      <div class="brand-txt"><b>考研路径规划</b><span>Learning Path System</span></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <div class="who">
+        <div class="avatar" id="sideAvatar">冯</div>
+        <div><b id="sideName">冯欢</b><span id="sideTarget">目标院校 · 待设置</span></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">概览</h1>
+        <div class="sub" id="pageSub">基于用户学习画像的考研学习路径规划</div>
+      </div>
+      <div class="top-right" id="topRight"></div>
+    </header>
+    <div class="content" id="view"></div>
+  </div>
+</div>
+<div id="layer"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 知识图谱数据 ============ */
+/* 四级结构：科目 → 章节 → 知识点 → 题型（题型作为知识点属性，可在图谱中展开） */
+const KG_RAW = [
+  { id:"math", name:"数学一", short:"数学", color:"#2b5ce6", soft:"#eef3ff", base:48, chapters:[
+    { name:"高等数学 · 函数、极限与连续", group:"高等数学", pre:[], kps:[
+      ["函数性质与初等函数",.25,.45,"选,填"],
+      ["数列极限与收敛判别",.45,.60,"选,解"],
+      ["函数极限与无穷小比较",.40,.70,"选,填"],
+      ["连续性与间断点分类",.36,.55,"选,填"],
+      ["极限计算综合（等价无穷小/洛必达/泰勒）",.60,.90,"解"]]},
+    { name:"高等数学 · 一元函数微分学", group:"高等数学", pre:[0], kps:[
+      ["导数与微分概念",.30,.50,"选,填"],
+      ["求导法则与高阶导数",.45,.70,"填,解"],
+      ["微分中值定理及应用",.66,.85,"证,解"],
+      ["单调性 · 极值 · 凹凸性",.50,.80,"解"],
+      ["不等式证明与方程根讨论",.70,.60,"证,解"]]},
+    { name:"高等数学 · 一元函数积分学", group:"高等数学", pre:[1], kps:[
+      ["不定积分：换元与分部",.50,.80,"解"],
+      ["定积分性质与计算",.50,.75,"填,解"],
+      ["变限积分与积分函数求导",.60,.70,"解"],
+      ["定积分几何应用（面积/体积/弧长）",.55,.60,"解"],
+      ["反常积分敛散性",.50,.45,"选,解"]]},
+    { name:"高等数学 · 多元函数微积分", group:"高等数学", pre:[1], kps:[
+      ["偏导数与全微分",.45,.70,"填,解"],
+      ["多元复合与隐函数求导",.60,.70,"解"],
+      ["多元极值与条件极值",.64,.60,"解"],
+      ["二重积分（直角/极坐标）",.60,.85,"解"],
+      ["三重积分与曲线曲面积分",.80,.55,"解"]]},
+    { name:"高等数学 · 无穷级数", group:"高等数学", pre:[2], kps:[
+      ["常数项级数敛散判别",.60,.60,"选,解"],
+      ["幂级数收敛域与和函数",.70,.60,"解"],
+      ["傅里叶级数",.55,.30,"选,填"]]},
+    { name:"高等数学 · 常微分方程", group:"高等数学", pre:[2], kps:[
+      ["一阶方程（可分离/一阶线性）",.50,.65,"解"],
+      ["可降阶的高阶方程",.55,.40,"解"],
+      ["二阶常系数线性方程",.55,.60,"解"]]},
+    { name:"线性代数 · 行列式与矩阵", group:"线性代数", pre:[], kps:[
+      ["行列式性质与计算",.40,.70,"填,解"],
+      ["矩阵运算与逆矩阵",.40,.75,"填,解"],
+      ["初等变换与矩阵的秩",.50,.80,"选,解"],
+      ["分块矩阵",.55,.40,"选,填"]]},
+    { name:"线性代数 · 向量与线性方程组", group:"线性代数", pre:[6], kps:[
+      ["向量组线性相关性",.55,.80,"选,证"],
+      ["向量空间与基、维数",.50,.35,"选,填"],
+      ["齐次与非齐次方程组解结构",.60,.90,"解"],
+      ["含参数方程组的讨论",.65,.70,"解"]]},
+    { name:"线性代数 · 特征值与二次型", group:"线性代数", pre:[7], kps:[
+      ["特征值与特征向量",.60,.85,"解"],
+      ["相似对角化",.62,.70,"解,证"],
+      ["实对称矩阵与正交变换",.60,.60,"解"],
+      ["二次型与正定性判定",.60,.65,"解"]]},
+    { name:"概率论 · 随机事件与概率", group:"概率论", pre:[], kps:[
+      ["古典概型与条件概率",.40,.70,"选,填"],
+      ["全概率与贝叶斯公式",.50,.75,"解"],
+      ["事件独立性",.40,.55,"选"]]},
+    { name:"概率论 · 随机变量及其分布", group:"概率论", pre:[9], kps:[
+      ["一维离散型与连续型分布",.50,.80,"选,解"],
+      ["分布函数与随机变量函数分布",.55,.60,"解"],
+      ["二维随机变量与边缘分布",.60,.70,"解"],
+      ["随机变量独立性判定",.50,.60,"选,解"]]},
+    { name:"概率论 · 数字特征与极限定理", group:"概率论", pre:[10], kps:[
+      ["期望与方差计算",.50,.85,"填,解"],
+      ["协方差与相关系数",.55,.60,"解"],
+      ["大数定律与中心极限定理",.50,.50,"选,填"],
+      ["统计量与抽样分布",.60,.60,"选,解"],
+      ["矩估计与最大似然估计",.60,.60,"解"]]}
+  ]},
+  { id:"pro", name:"专业课 408", short:"408", color:"#7357e0", soft:"#f2efff", base:38, chapters:[
+    { name:"数据结构 · 线性表", group:"数据结构", pre:[], kps:[
+      ["顺序表结构与操作",.35,.60,"选,算"],
+      ["单链表操作与实现",.40,.70,"算,综"],
+      ["双链表与循环链表",.40,.40,"选,算"],
+      ["顺序表与链表的对比应用",.50,.50,"综"]]},
+    { name:"数据结构 · 栈、队列与串", group:"数据结构", pre:[0], kps:[
+      ["栈与队列基本操作",.35,.60,"选,算"],
+      ["栈的应用：表达式求值/递归",.50,.55,"综"],
+      ["队列应用：BFS与缓冲",.50,.50,"综"],
+      ["串与KMP模式匹配",.65,.50,"算,综"]]},
+    { name:"数据结构 · 树与二叉树", group:"数据结构", pre:[1], kps:[
+      ["二叉树性质与遍历",.50,.85,"选,算"],
+      ["线索二叉树",.50,.30,"选"],
+      ["树、森林与二叉树转换",.45,.40,"选"],
+      ["哈夫曼树与编码",.50,.55,"算"],
+      ["二叉排序树与平衡二叉树",.62,.60,"综"]]},
+    { name:"数据结构 · 图", group:"数据结构", pre:[2], kps:[
+      ["图的存储结构",.45,.60,"选"],
+      ["图的遍历（DFS/BFS）",.50,.80,"算,综"],
+      ["最小生成树",.55,.50,"算"],
+      ["最短路径",.60,.75,"算,综"],
+      ["拓扑排序与关键路径",.62,.60,"综"]]},
+    { name:"数据结构 · 查找", group:"数据结构", pre:[], kps:[
+      ["顺序查找与折半查找",.35,.70,"选,算"],
+      ["B树与B+树",.65,.50,"选,综"],
+      ["散列表与冲突处理",.50,.60,"算"]]},
+    { name:"数据结构 · 排序", group:"数据结构", pre:[3], kps:[
+      ["插入排序与交换排序",.45,.70,"算,综"],
+      ["选择排序与堆排序",.55,.70,"算"],
+      ["归并排序与基数排序",.55,.50,"算"],
+      ["排序算法比较与稳定性",.55,.60,"选,综"]]},
+    { name:"计算机组成原理 · 数据表示与运算", group:"组成原理", pre:[], kps:[
+      ["数制、定点与浮点表示",.40,.70,"选,填"],
+      ["定点与浮点运算",.55,.70,"算"],
+      ["校验码（奇偶/CRC/海明）",.50,.50,"算,选"]]},
+    { name:"计算机组成原理 · 存储系统", group:"组成原理", pre:[6], kps:[
+      ["存储层次与Cache映射",.60,.85,"算,综"],
+      ["主存扩展与芯片连接",.50,.60,"综"],
+      ["虚拟存储器与地址转换",.60,.60,"算,综"]]},
+    { name:"计算机组成原理 · 指令系统与CPU", group:"组成原理", pre:[6], kps:[
+      ["指令格式与寻址方式",.50,.75,"选,算"],
+      ["CPU结构与数据通路",.66,.70,"综"],
+      ["指令周期与流水线",.66,.60,"算,综"],
+      ["控制器与微程序",.60,.45,"选"]]},
+    { name:"计算机组成原理 · 总线与I/O", group:"组成原理", pre:[8], kps:[
+      ["总线结构与定时",.50,.55,"选"],
+      ["中断与DMA方式",.55,.65,"综"]]},
+    { name:"操作系统 · 进程与线程", group:"操作系统", pre:[], kps:[
+      ["进程状态与调度算法",.45,.80,"算,综"],
+      ["同步与互斥（PV操作）",.60,.90,"综"],
+      ["死锁与银行家算法",.55,.60,"算,综"],
+      ["线程与多核调度",.50,.50,"选"]]},
+    { name:"操作系统 · 内存管理", group:"操作系统", pre:[10], kps:[
+      ["连续分配、分页与分段",.55,.70,"算,综"],
+      ["虚拟内存与页面置换算法",.60,.80,"算,综"],
+      ["段页式与地址变换",.50,.40,"选"]]},
+    { name:"操作系统 · 文件管理", group:"操作系统", pre:[], kps:[
+      ["文件目录与FCB",.45,.55,"选"],
+      ["文件分配方式与磁盘空间管理",.55,.60,"算"]]},
+    { name:"操作系统 · I/O管理", group:"操作系统", pre:[11], kps:[
+      ["I/O控制方式与缓冲",.50,.50,"选"],
+      ["磁盘调度算法",.50,.55,"算"]]},
+    { name:"计算机网络 · 体系结构", group:"计算机网络", pre:[], kps:[
+      ["分层模型与数据封装",.35,.60,"选"],
+      ["性能指标计算（时延/带宽）",.30,.40,"算"]]},
+    { name:"计算机网络 · 数据链路层", group:"计算机网络", pre:[14], kps:[
+      ["差错控制与CRC",.45,.55,"算"],
+      ["以太网与交换机工作原理",.50,.60,"选,综"],
+      ["介质访问控制与PPP",.40,.40,"选"]]},
+    { name:"计算机网络 · 网络层", group:"计算机网络", pre:[15], kps:[
+      ["IP地址与子网划分",.60,.90,"算"],
+      ["路由算法与路由协议",.60,.70,"综"],
+      ["ARP / ICMP / DHCP",.50,.60,"选"],
+      ["IPv6与NAT",.40,.30,"选"]]},
+    { name:"计算机网络 · 传输层", group:"计算机网络", pre:[16], kps:[
+      ["TCP连接建立与释放",.65,.85,"综"],
+      ["TCP流量控制与拥塞控制",.65,.80,"算,综"],
+      ["UDP与应用场景",.35,.50,"选"]]},
+    { name:"计算机网络 · 应用层", group:"计算机网络", pre:[17], kps:[
+      ["DNS解析过程",.45,.60,"选"],
+      ["HTTP/HTTPS与Web缓存",.50,.70,"综"],
+      ["邮件协议与FTP",.40,.40,"选"]]}
+  ]},
+  { id:"eng", name:"英语一", short:"英语", color:"#0f9c8a", soft:"#e6f7f4", base:52, chapters:[
+    { name:"英语 · 词汇与长难句", group:"词汇长难句", pre:[], kps:[
+      ["核心词汇与高频词根",.40,.90,"背"],
+      ["长难句结构拆解",.55,.80,"阅"]]},
+    { name:"英语 · 阅读理解", group:"阅读理解", pre:[0], kps:[
+      ["阅读题型与定位技巧",.60,.95,"阅"],
+      ["篇章逻辑与作者态度",.65,.85,"阅"],
+      ["真题精读与错题归因",.60,.75,"阅"]]},
+    { name:"英语 · 新题型与翻译", group:"新题型翻译", pre:[0], kps:[
+      ["新题型（七选五/排序/小标题）",.55,.60,"阅"],
+      ["英译汉技巧与语序调整",.55,.50,"写"]]},
+    { name:"英语 · 写作", group:"写作", pre:[0], kps:[
+      ["小作文（书信/通知）模板",.50,.60,"写"],
+      ["大作文结构与论证展开",.60,.70,"写"]]},
+    { name:"英语 · 完形填空", group:"完形填空", pre:[0], kps:[
+      ["完形填空高频搭配与逻辑",.50,.40,"选"]]}
+  ]},
+  { id:"pol", name:"思想政治", short:"政治", color:"#d1871f", soft:"#fdf3e2", base:42, chapters:[
+    { name:"政治 · 马克思主义基本原理", group:"马原", pre:[], kps:[
+      ["唯物论与辩证法",.50,.70,"选,背"],
+      ["政治经济学与科学社会主义",.55,.60,"选,背"]]},
+    { name:"政治 · 毛中特", group:"毛中特", pre:[0], kps:[
+      ["新民主主义革命与社会主义改造",.50,.65,"选,背"],
+      ["中国特色社会主义理论体系",.50,.70,"选,背"]]},
+    { name:"政治 · 中国近现代史纲要", group:"史纲", pre:[], kps:[
+      ["近代史主线与重大事件",.45,.60,"选,背"],
+      ["党史重要会议与文献",.50,.55,"选,背"]]},
+    { name:"政治 · 思修与法基", group:"思修法基", pre:[], kps:[
+      ["道德修养与法律基础",.40,.50,"选,背"]]},
+    { name:"政治 · 时政与主观题", group:"时政主观题", pre:[0,1,2], kps:[
+      ["年度时政热点",.40,.80,"选,背"],
+      ["材料分析题答题模板",.50,.70,"综"]]}
+  ]}
+];
+
+const TYPE_NAME = {选:"选择题",填:"填空题",解:"解答题",证:"证明题",综:"综合题",算:"算法/计算",阅:"阅读",写:"写作",背:"背诵"};
+
+/* 展开为节点表与先修边 */
+const NODE = {}, NODES = [], EDGES = [], CHAPTERS = [];
+KG_RAW.forEach((sub, si) => {
+  sub.nodes = [];
+  sub.chapters.forEach((ch, ci) => {
+    ch.id = sub.id + "-c" + ci;
+    ch.subject = sub.id;
+    ch.rows = [];
+    CHAPTERS.push(ch);
+    let prev = null;
+    ch.kps.forEach((k, ki) => {
+      const id = sub.id + "-" + ci + "-" + ki;
+      const n = {
+        id, name: k[0], d: k[1], f: k[2],
+        types: k[3].split(",").map(t => TYPE_NAME[t] || t),
+        subject: sub.id, subjectName: sub.name, color: sub.color,
+        chapter: ch.name, group: ch.group, chapterId: ch.id,
+        order: NODES.length, pre: []
+      };
+      if (prev) n.pre.push(prev);
+      NODE[id] = n; NODES.push(n); sub.nodes.push(n);
+      prev = id;
+    });
+    // 章节间先修：上一章最后一个知识点 -> 本章第一个知识点
+    ch.pre.forEach(pi => {
+      const pc = sub.chapters[pi];
+      if (!pc || !pc.kps.length) return;
+      const from = sub.id + "-" + pi + "-" + (pc.kps.length - 1);
+      const to = sub.id + "-" + ci + "-0";
+      if (NODE[from] && NODE[to]) NODE[to].pre.push(from);
+    });
+  });
+});
+
+NODES.forEach(n => n.pre.forEach(p => {
+  if (!n.pre.includes(p)) return;
+  EDGES.push({ from: p, to: n.id });
+}));
+// 去重先修
+NODES.forEach(n => n.pre = [...new Set(n.pre)]);
+
+const SUBJECTS = KG_RAW.map(s => ({ id:s.id, name:s.name, short:s.short, color:s.color, soft:s.soft, base:s.base, chapters:s.chapters, nodes:s.nodes }));
+const SUB = Object.fromEntries(SUBJECTS.map(s => [s.id, s]));
+const GROUPS = {}; // 科目 -> 模块（课程）列表
+SUBJECTS.forEach(s => {
+  GROUPS[s.id] = [];
+  s.chapters.forEach(c => { if (!GROUPS[s.id].includes(c.group)) GROUPS[s.id].push(c.group); });
+});
+</script>
+<script>
+/* ============ 状态与工具 ============ */
+const LS_KEY = "kaoyan-path-v1";
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pct = v => Math.round(v * 100);
+const pad = n => String(n).padStart(2, "0");
+function fmtDate(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+function parseDate(s){ const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); }
+function addDays(s, n){ const d = parseDate(s); d.setDate(d.getDate()+n); return fmtDate(d); }
+function diffDays(a, b){ return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+const TODAY = fmtDate(new Date());
+const WEEK = ["日","一","二","三","四","五","六"];
+function weekName(s){ return "周" + WEEK[parseDate(s).getDay()]; }
+function mmdd(s){ const d = parseDate(s); return (d.getMonth()+1) + "月" + d.getDate() + "日"; }
+function daysLeft(){ return Math.max(0, diffDays(TODAY, S.profile.examDate)); }
+
+const DEFAULT_STATE = () => ({
+  profile:{
+    name:"冯欢", school:"南京大学", major:"计算机科学与技术",
+    combo:"数学一 + 408 + 英语一 + 政治",
+    examDate: addDays(TODAY, 372), dailyMin: 360, restDay: 0,
+    targetMastery: 0.78, horizon: 60,
+    baseline:{ math:48, pro:38, eng:52, pol:42 },
+    weights:{ gap:0.40, freq:0.28, fit:0.20, pre:0.12 },
+    subjectCap: 55
+  },
+  records:{},        // nodeId -> {n, s, sd, c, m, last}
+  checks:{},         // date -> { nodeId: {level, x, min} }
+  plan:null,         // {at, days:[{date, items:[{id,min,type,score}]}]}
+  history:[],        // [{date, avg, completion, minutes}]
+  replan:[],         // [{at, reason, changed, total}]
+  seeded:false
+});
+
+let S = (() => {
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return DEFAULT_STATE();
+    const o = JSON.parse(raw);
+    const d = DEFAULT_STATE();
+    return { ...d, ...o, profile:{ ...d.profile, ...(o.profile||{}) }, records:o.records||{}, checks:o.checks||{} };
+  }catch(e){ return DEFAULT_STATE(); }
+})();
+
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
+}
+
+/* —— 掌握度模型 —— */
+const KAPPA = 1.4;      // 先验等效题量（冷启动缓解）
+const WK = 1.5;         // 难度权重放大系数
+function priorOf(subId){ return clamp((S.profile.baseline[subId] ?? 45) / 100, 0.05, 0.95); }
+function mastery(id){
+  const n = NODE[id]; if(!n) return 0;
+  const r = S.records[id]; const prior = priorOf(n.subject);
+  if(!r || !r.n) return prior;
+  const mHat = (KAPPA * prior + r.s) / (KAPPA + r.sd);  // 难度加权估计
+  const gap = Math.max(0, diffDays(r.last, TODAY));
+  const decay = Math.exp(-0.0045 * gap);               // 遗忘衰减 τ=0.0045/天
+  return clamp(mHat * decay, 0.02, 0.98);
+}
+function accuracyOf(subId){
+  let c = 0, n = 0;
+  Object.keys(S.records).forEach(id => {
+    if(NODE[id].subject !== subId) return;
+    c += S.records[id].c; n += S.records[id].n;
+  });
+  return n ? c / n : null;
+}
+function speedOf(subId){ // 平均每题分钟
+  let m = 0, n = 0;
+  Object.keys(S.records).forEach(id => {
+    if(NODE[id].subject !== subId) return;
+    m += S.records[id].m || 0; n += S.records[id].n;
+  });
+  return n ? m / n : null;
+}
+function practicedOf(subId){
+  return Object.keys(S.records).filter(id => NODE[id].subject === subId && S.records[id].n > 0).length;
+}
+function practice(id, x, minutes){
+  const n = NODE[id];
+  const r = S.records[id] || (S.records[id] = { n:0, s:0, sd:0, c:0, m:0, last:TODAY });
+  const w = n.d * WK;
+  r.n += 1; r.s += w * x; r.sd += w; r.c += x >= 0.6 ? 1 : 0;
+  r.m = (r.m || 0) + (minutes || 25); r.last = TODAY;
+}
+function avgMastery(list){
+  const arr = list || NODES;
+  return arr.reduce((a, n) => a + mastery(n.id), 0) / (arr.length || 1);
+}
+function todayItems(){ return S.plan ? (S.plan.days.find(d => d.date === TODAY) || {items:[]}).items : []; }
+function todayDone(){
+  const c = S.checks[TODAY] || {};
+  return todayItems().filter(it => c[it.id]).length;
+}
+function completionOf(date){
+  const day = S.plan ? S.plan.days.find(d => d.date === date) : null;
+  if(!day || !day.items.length) return null;
+  const c = S.checks[date] || {};
+  return day.items.filter(it => c[it.id]).length / day.items.length;
+}
+function streak(){
+  const map = {};
+  S.history.forEach(h => { if(h.completion) map[h.date] = h.completion; });
+  const c = completionOf(TODAY);
+  if(c !== null) map[TODAY] = Math.max(map[TODAY] || 0, c);
+  let n = 0;
+  for(let i = 0; i < 200; i++){
+    const v = map[addDays(TODAY, -i)];
+    if(v === undefined){ if(i === 0) continue; break; }
+    if(v >= 0.8) n++; else break;
+  }
+  return n;
+}
+function snapshot(){
+  const doneDates = Object.keys(S.checks).sort();
+  const last = doneDates[doneDates.length - 1] || TODAY;
+  const comp = completionOf(last);
+  const min = Object.keys(S.checks[last] || {}).reduce((a, id) => a + ((S.checks[last][id] || {}).min || 0), 0);
+  const rec = { date: last, avg: avgMastery(), completion: comp === null ? 0 : comp, minutes: min };
+  const i = S.history.findIndex(h => h.date === last);
+  if(i >= 0) S.history[i] = rec; else S.history.push(rec);
+  S.history = S.history.slice(-60);
+}
+
+/* —— UI 工具 —— */
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2000);
+}
+function bar(v, color){
+  return `<div class="bar"><i style="width:${clamp(v,0,1)*100}%;${color ? "background:" + color : ""}"></i></div>`;
+}
+function masteryColor(m){
+  const stops = [[0,"#e05555"],[0.35,"#e2833d"],[0.55,"#cfae33"],[0.75,"#2b9bd6"],[1,"#14a06f"]];
+  for(let i = 1; i < stops.length; i++){
+    if(m <= stops[i][0]){
+      const a = stops[i-1], b = stops[i];
+      const t = (m - a[0]) / (b[0] - a[0] || 1);
+      const q = h => [1,3,5].map(k => parseInt(h.substr(k,2),16));
+      const x = q(a[1]), y = q(b[1]);
+      const c = x.map((v, k) => Math.round(v * (1 - t) + y[k] * t));
+      return `rgb(${c[0]},${c[1]},${c[2]})`;
+    }
+  }
+  return "#14a06f";
+}
+function openModal(title, body, footer){
+  document.getElementById("layer").innerHTML =
+    `<div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="modal-h"><h3>${title}</h3><button class="x" onclick="closeModal()">×</button></div>
+        <div class="modal-b">${body}</div>
+        ${footer ? `<div class="modal-f">${footer}</div>` : ""}
+      </div>
+    </div>`;
+}
+function closeModal(){ document.getElementById("layer").innerHTML = ""; }
+window.closeModal = closeModal;
+</script>
+<script>
+/* ============ 算法核心 ============ */
+/* 路径规划：掌握度驱动 + 先修约束（拓扑）+ 时间预算（背包式贪心）+ 负荷上限 + 科目均衡 */
+const Algo = {
+  typeOf(id, m0){
+    const m = m0 === undefined ? mastery(id) : m0;
+    return m < 0.45 ? "new" : m < 0.70 ? "prac" : "rev";
+  },
+  typeName(t){ return { new:"新学", prac:"强化", rev:"复盘" }[t] || "任务"; },
+  duration(id, m0){
+    const n = NODE[id], m = m0 === undefined ? mastery(id) : m0;
+    let base;
+    if(m < 0.45) base = 30 + 40 * n.d;        // 新学：概念 + 例题
+    else if(m < 0.70) base = 25 + 30 * n.d;   // 强化：专项题组
+    else base = 15 + 15 * n.d;                // 复盘：错题与提纲
+    return Math.round(base / 5) * 5;
+  },
+  score(id, m0){
+    const n = NODE[id], m = m0 === undefined ? mastery(id) : m0, w = S.profile.weights;
+    const gap = 1 - m;                                                   // 缺口收益
+    const fit = 1 - Math.min(1, Math.abs(n.d - clamp(m + 0.15, .05, .95))); // 最近发展区匹配
+    const pre = n.pre.every(p => mastery(p) >= 0.55) ? 1 : 0;            // 先修就绪度
+    const tot = (w.gap + w.freq + w.fit + w.pre) || 1;
+    const parts = { gap: w.gap * gap / tot, freq: w.freq * n.f / tot, fit: w.fit * fit / tot, pre: w.pre * pre / tot };
+    const s = parts.gap + parts.freq + parts.fit + parts.pre;
+    return { s, m, gap, fit, pre, parts, dur: Algo.duration(id, m) };
+  },
+  buildPlan(opt){
+    opt = opt || {};
+    const keepDays = opt.keepDays || 0;
+    const { dailyMin, restDay, targetMastery, subjectCap } = S.profile;
+    const H = Math.max(7, Math.min(daysLeft(), S.profile.horizon || 60));
+    const dates = [];
+    for(let i = 0; i < H; i++){
+      const d = addDays(TODAY, i);
+      if(i === 0 || parseDate(d).getDay() !== restDay) dates.push(d);
+    }
+    const learnCount = Math.max(1, Math.floor(dates.length * 0.88)); // 后 12% 留给真题冲刺
+    const days = dates.map((d, i) => ({ date:d, items:[], load:0, per:{}, sprint: i >= learnCount }));
+
+    // 记录中的练习会持续提升掌握度，这里用"投影掌握度"驱动多轮排程（基础轮→强化轮→复盘轮）
+    const proj = {};
+    NODES.forEach(n => proj[n.id] = mastery(n.id));
+    const nextAt = {};   // 同一知识点两次安排的最小间隔（天）
+
+    if(keepDays > 0 && S.plan){ // 重规划平滑：保留前若干天原计划
+      for(let i = 0; i < keepDays && i < days.length; i++){
+        const old = S.plan.days.find(x => x.date === days[i].date);
+        if(!old) continue;
+        days[i].items = old.items.map(it => ({ ...it }));
+        old.items.forEach(it => {
+          if(!NODE[it.id]) return;
+          days[i].load += it.min;
+          const sub = NODE[it.id].subject;
+          days[i].per[sub] = (days[i].per[sub] || 0) + it.min;
+          // 保留任务同样计入掌握度投影，保证先修解锁链条不中断
+          const g = it.type === "new" ? 0.42 : it.type === "prac" ? 0.26 : 0.14;
+          proj[it.id] = clamp(proj[it.id] + g * (1 - proj[it.id]), 0, 0.97);
+        });
+        days[i].sprint = false;
+      }
+    }
+
+    const active = days.filter(d => !d.sprint);
+    const keptIds = new Set(days.slice(0, keepDays).flatMap(d => d.items.map(i => i.id)));
+    let di = 0;
+    while(di < active.length){
+      const day = active[di];
+      let guard = 0;
+      while(day.load < dailyMin * 0.96 && guard++ < 80){
+        const elig = [];
+        for(const n of NODES){
+          if(proj[n.id] >= targetMastery || keptIds.has(n.id)) continue;
+          if(nextAt[n.id] !== undefined && nextAt[n.id] > di) continue;
+          if(!n.pre.every(p => proj[p] >= 0.55)) continue;
+          elig.push(n);
+        }
+        if(!elig.length) break;
+        elig.sort((a, b) => Algo.score(b.id, proj[b.id]).s - Algo.score(a.id, proj[a.id]).s);
+        let pick = null;
+        for(const n of elig){
+          const min = Algo.duration(n.id, proj[n.id]);
+          if(day.load + min > dailyMin) continue;
+          const used = day.per[n.subject] || 0;
+          const subs = Object.keys(day.per).filter(k => day.per[k] > 0).length;
+          if(subs >= 2 && used + min > dailyMin * subjectCap / 100) continue;
+          pick = { n, min }; break;
+        }
+        if(!pick) break;
+        const id = pick.n.id, m0 = proj[id], type = Algo.typeOf(id, m0);
+        day.items.push({ id, min:pick.min, type, score:+Algo.score(id, m0).s.toFixed(3), round:(nextAt[id] === undefined ? 1 : 2) });
+        day.load += pick.min;
+        day.per[pick.n.subject] = (day.per[pick.n.subject] || 0) + pick.min;
+        const gain = type === "new" ? 0.42 : type === "prac" ? 0.26 : 0.14;
+        proj[id] = clamp(m0 + gain * (1 - m0), 0, 0.97);
+        nextAt[id] = di + (type === "new" ? 4 : 3);
+      }
+      di++;
+    }
+
+    let lastIdx = -1;
+    days.forEach((d, i) => { if(d.items.length) lastIdx = i; });
+    // 本轮目标提前完成后，剩余天数自动转入真题 / 错题复盘阶段
+    days.forEach((d, i) => { if(i > lastIdx) d.sprint = true; });
+    const covered = new Set();
+    days.forEach(d => d.items.forEach(it => covered.add(it.id)));
+    const left = NODES.filter(n => proj[n.id] < targetMastery).length;
+    return {
+      at: TODAY, days,
+      left, covered: covered.size,
+      horizon: H,
+      sprintDays: days.filter(d => d.sprint).length,
+      totalMin: days.reduce((a, d) => a + d.load, 0),
+      totalItems: days.reduce((a, d) => a + d.items.length, 0)
+    };
+  },
+  detect(){
+    const issues = [];
+    const c1 = completionOf(addDays(TODAY, -1)), c2 = completionOf(addDays(TODAY, -2));
+    if(c1 !== null && c2 !== null && c1 < 0.6 && c2 < 0.6) issues.push({ k:"执行偏离", t:`连续两天任务完成率低于 60%（${pct(c1)}%、${pct(c2)}%）` });
+    let dev = 0;
+    Object.keys(S.records).forEach(id => {
+      const r = S.records[id];
+      if(r.last === TODAY || r.n < 2) return;
+      if(mastery(id) >= 0.6 && r.c / r.n < 0.4) dev++;
+    });
+    if(dev >= 3) issues.push({ k:"测评偏离", t:`${dev} 个知识点掌握度被高估（实测正确率 < 40%）` });
+    if(S.plan && S.plan.left > 0 && S.plan.horizon >= daysLeft()) issues.push({ k:"预算不足", t:`剩余 ${daysLeft()} 天无法把全部知识点推到目标掌握度，仍有 ${S.plan.left} 个待强化` });
+    return issues;
+  },
+  replan(reason){
+    if(!S.plan) return null;
+    const before = new Set();
+    S.plan.days.forEach(d => { if(d.date >= addDays(TODAY, 2)) d.items.forEach(it => before.add(it.id)); });
+    const next = Algo.buildPlan({ keepDays: 2 });
+    const after = new Set();
+    next.days.forEach(d => { if(d.date >= addDays(TODAY, 2)) d.items.forEach(it => after.add(it.id)); });
+    let changed = 0;
+    before.forEach(id => { if(!after.has(id)) changed++; });
+    after.forEach(id => { if(!before.has(id)) changed++; });
+    S.plan = next;
+    S.replan.unshift({ at: TODAY, reason, changed: Math.ceil(changed / 2), keep: 2, total: next.totalItems });
+    S.replan = S.replan.slice(0, 20);
+    save();
+    return changed;
+  },
+  /* 三种策略对照仿真：统一计划 / 贪心顺序 / 本文方法 */
+  simulate(){
+    const days = Math.min(Math.max(daysLeft(), 20), 60);
+    const cap = S.profile.dailyMin, target = S.profile.targetMastery, bar60 = 0.60;
+    let seed = 20261213;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const truth = {};
+    NODES.forEach(n => truth[n.id] = clamp(priorOf(n.subject) + 0.30 + (rnd() - 0.5) * 0.26, .1, .94));
+
+    const run = key => {
+      const est = {}, rec = {}, last = {};
+      NODES.forEach(n => { est[n.id] = priorOf(n.subject); rec[n.id] = { s:0, sd:0 }; last[n.id] = -9; });
+      const orderU = NODES.slice().sort((a, b) => a.order - b.order).map(n => n.id);
+      const orderG = NODES.slice().sort((a, b) => b.f - a.f || a.order - b.order).map(n => n.id);
+      let uPtr = 0, gPtr = 0;
+      let planned = 0, done = 0, minutes = 0, t50 = -1;
+      for(let d = 0; d < days; d++){
+        let load = 0;
+        const used = {};
+        while(load < cap){
+          let pick = null;
+          if(key === "greedy" || key === "uniform"){
+            const arr = key === "greedy" ? orderG : orderU;
+            let ptr = key === "greedy" ? gPtr : uPtr;
+            for(let k = 0; k < arr.length; k++){
+              const n = NODE[arr[(ptr + k) % arr.length]];
+              if(est[n.id] < target && last[n.id] <= d - 2){ pick = n; ptr = (ptr + k + 1) % arr.length; break; }
+            }
+            if(key === "greedy") gPtr = ptr; else uPtr = ptr;
+          }else{
+            let cand = NODES.filter(n => est[n.id] < target && last[n.id] <= d - 2);
+            const strict = cand.filter(n => n.pre.every(p => est[p] >= 0.55));
+            if(strict.length) cand = strict;
+            cand.sort((a, b) => Algo.score(b.id, est[b.id]).s - Algo.score(a.id, est[a.id]).s);
+            for(const c of cand){                       // 科目均衡：单科单日不超过 55%
+              const m = 25 + 20 * c.d;
+              if(load + m > cap) continue;
+              if(used[c.subject] && used[c.subject] + m > cap * 0.55 && Object.keys(used).length >= 2) continue;
+              pick = c; break;
+            }
+          }
+          if(!pick) break;
+          const min = 25 + 20 * pick.d;
+          if(load + min > cap) break;
+          load += min; used[pick.subject] = (used[pick.subject] || 0) + min;
+          minutes += min; planned++; last[pick.id] = d;
+          if(rnd() < 0.13) continue;                       // 执行偏差：13% 任务未完成
+          done++;
+          const miss = pick.pre.length ? pick.pre.filter(p => est[p] < 0.55).length / pick.pre.length : 0;
+          const p = 1 / (1 + Math.exp(-3.6 * (truth[pick.id] - pick.d - 0.85 * miss)));
+          const x = rnd() < p ? 1 : 0.15;
+          const r = rec[pick.id], w = pick.d * WK;
+          est[pick.id] = clamp((KAPPA * priorOf(pick.subject) + r.s + w * x) / (KAPPA + r.sd + w), .02, .98);
+          r.s += w * x; r.sd += w;
+        }
+        if(t50 < 0 && NODES.filter(n => est[n.id] >= bar60).length / NODES.length >= 0.45) t50 = d + 1;
+      }
+      const cover = NODES.filter(n => est[n.id] >= bar60).length / NODES.length;
+      const avg = NODES.reduce((a, n) => a + est[n.id], 0) / NODES.length;
+      const wf = NODES.reduce((a, n) => a + est[n.id] * n.f, 0) / NODES.reduce((a, n) => a + n.f, 0);
+      return { cover, avg, wf, t50, completion: planned ? done / planned : 0, minutes };
+    };
+    return {
+      days,
+      rows: [
+        { key:"uniform", name:"统一计划（按教材顺序）", tone:"#8b98ad", ...run("uniform") },
+        { key:"greedy", name:"贪心顺序（只看考频）", tone:"#dd9526", ...run("greedy") },
+        { key:"ours", name:"本文方法（画像＋图谱＋约束）", tone:"#2b5ce6", ...run("ours") }
+      ]
+    };
+  }
+};
+</script>
+<script>
+/* ============ 视图 ============ */
+const NAV = [
+  { k:"dash", t:"概览", ico:"◎" },
+  { k:"profile", t:"学习画像", ico:"▤" },
+  { k:"graph", t:"知识图谱", ico:"◈" },
+  { k:"plan", t:"路径规划", ico:"⇢" },
+  { k:"tasks", t:"今日任务", ico:"✓" },
+  { k:"review", t:"复盘与实验", ico:"◔" }
+];
+const META = {
+  dash:["概览","画像 · 图谱 · 路径 · 执行 四层联动"],
+  profile:["学习画像","三维画像建模：基础属性 / 能力属性 / 行为属性"],
+  graph:["知识图谱","科目 → 章节 → 知识点 → 题型 四级结构，含先修、难度、考频"],
+  plan:["路径规划","掌握度驱动 + 先修约束 + 时预算 + 负荷上限的按日排程"],
+  tasks:["今日任务","执行打卡与掌握度增量更新，触发条件满足时自动重规划"],
+  review:["复盘与实验","掌握度趋势、策略对照实验与重规划日志"]
+};
+
+function phaseOf(){
+  const d = daysLeft();
+  if(d >= 180) return { k:"基础期", i:0, note:"以新学与概念理解为主，重在铺满知识面" };
+  if(d >= 90) return { k:"强化期", i:1, note:"以专项题组与错因归因为主，压缩薄弱模块" };
+  return { k:"冲刺期", i:2, note:"以真题套卷、错题复盘与背诵默写为主" };
+}
+
+/* ---------- 概览 ---------- */
+function vDash(){
+  const left = daysLeft(), items = todayItems(), done = todayDone();
+  const avg = avgMastery(), st = streak(), ph = phaseOf();
+  const practiced = Object.keys(S.records).length;
+  const comp = items.length ? done / items.length : 0;
+  const alerts = Algo.detect();
+  const recent = Array.from({ length:7 }, (_, i) => {
+    const d = addDays(TODAY, i - 6);
+    const hv = S.history.find(h => h.date === d);
+    const cv = completionOf(d);
+    return { d, v: cv !== null ? cv : (hv && hv.completion ? hv.completion : null) };
+  });
+  const subRows = SUBJECTS.map(s => {
+    const m = avgMastery(s.nodes);
+    return `<div style="padding:11px 0;border-bottom:1px dashed #eef2f9">
+      <div class="between" style="margin-bottom:6px">
+        <span style="font-size:12.5px"><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:${s.color};margin-right:7px"></i><b style="font-weight:600">${s.name}</b></span>
+        <span class="tiny mono" style="color:${masteryColor(m)};font-weight:600">${pct(m)}%</span>
+      </div>
+      ${bar(m, s.color)}
+      <div class="tiny muted" style="margin-top:5px"><span>已练 ${practicedOf(s.id)} / ${s.nodes.length} 个知识点</span></div>
+    </div>`;
+  }).join("");
+
+  const preview = items.length
+    ? items.slice(0, 5).map(it => {
+        const n = NODE[it.id];
+        const isDone = (S.checks[TODAY] || {})[it.id];
+        return `<div class="plan-item" style="cursor:pointer" onclick="App.go('tasks')">
+          <span class="idx">${isDone ? "✓" : ""}</span>
+          <span class="pn">${esc(n.name)}</span>
+          <span class="tag ${it.type}">${Algo.typeName(it.type)}</span>
+          <span class="pm">${it.min}′</span>
+        </div>`;
+      }).join("")
+    : `<div class="empty">今天还没有排入任务<br><button class="btn primary sm" style="margin-top:12px" onclick="App.go('plan')">去生成学习路径</button></div>`;
+
+  return `
+  <div class="grid g4">
+    <div class="card kpi brand">
+      <div class="lab"><span>距初试</span></div>
+      <div class="val">${left}<em>天</em></div>
+      <div class="foot">${S.profile.examDate} · ${ph.k}</div>
+    </div>
+    <div class="card kpi">
+      <div class="lab"><span>今日任务</span></div>
+      <div class="val">${done}<em>/ ${items.length || 0} 项</em></div>
+      <div class="foot"><span>${items.length ? "完成率 " + pct(comp) + "%" : "尚未生成计划"}</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="lab"><span>整体掌握度</span></div>
+      <div class="val">${pct(avg)}<em>%</em></div>
+      <div class="foot"><span>目标 ${pct(S.profile.targetMastery)}% · 已练 ${practiced} 个知识点</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="lab"><span>连续打卡</span></div>
+      <div class="val">${st}<em>天</em></div>
+      <div class="foot"><span>${st >= 3 ? "节奏稳定，保持住" : "从今天重新开始计数"}</span></div>
+    </div>
+  </div>
+
+  <div class="grid g-2-1" style="margin-top:16px">
+    <div class="card">
+      <div class="card-h"><h3>今日任务</h3><span class="hint">${mmdd(TODAY)} ${weekName(TODAY)}</span>
+        <div class="right"><button class="btn sm" onclick="App.go('tasks')">去打卡</button></div></div>
+      <div>${preview}</div>
+      ${items.length > 5 ? `<div style="padding:10px 14px;border-top:1px solid var(--line)"><button class="btn sm ghost" onclick="App.go('tasks')">还有 ${items.length - 5} 项</button></div>` : ""}
+    </div>
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><h3>科目掌握度</h3><span class="hint">难度加权 + 遗忘衰减</span></div>
+        <div style="padding:6px 18px 14px">${subRows}</div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>预警</h3><div class="right">${alerts.length ? `<span class="chip warn">${alerts.length} 项</span>` : `<span class="chip ok">正常</span>`}</div></div>
+        <div style="padding:12px 18px 16px">
+          ${alerts.length ? alerts.map(a => `<div class="row" style="align-items:flex-start;padding:6px 0"><span class="chip warn">${a.k}</span><span class="tiny" style="flex:1">${a.t}</span></div>`).join("")
+            : `<div class="tiny muted"><span>画像与计划一致，暂无异常。持续打卡可让掌握度估计更准确。</span></div>`}
+          ${alerts.length ? `<button class="btn sm" style="margin-top:10px" onclick="App.doReplan()">立即重规划</button>` : ""}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <div class="card-h"><h3>近 7 日完成率</h3><span class="hint">80% 以上计入连续打卡</span></div>
+      <div style="padding:18px 20px 20px;display:flex;gap:10px;align-items:flex-end;height:150px">
+        ${recent.some(r => r.v !== null) ? recent.map(r => {
+          const v = r.v === null ? 0 : r.v;
+          return `<div style="flex:1;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:flex-end;height:100%">
+            <span class="tiny mono" style="color:${v >= .8 ? "var(--ok)" : v > 0 ? "var(--warn)" : "var(--muted)"}">${r.v === null ? "-" : pct(v) + "%"}</span>
+            <div style="width:100%;max-width:34px;height:${Math.max(4, v * 78)}px;border-radius:6px 6px 3px 3px;background:${v >= .8 ? "linear-gradient(180deg,#5b8cff,#2b5ce6)" : v > 0 ? "#cfdcf3" : "#eef2f9"}"></div>
+            <span class="tiny muted">${weekName(r.d)}</span>
+          </div>`;
+        }).join("") : `<div class="empty" style="width:100%;align-self:center">完成今天的打卡后，这里会显示近 7 日的执行曲线</div>`}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>备考阶段</h3><span class="hint">${ph.note}</span></div>
+      <div style="padding:20px">
+        <div style="display:flex;gap:8px">
+          ${["基础期","强化期","冲刺期"].map((t, i) => `<div style="flex:1">
+            <div style="height:8px;border-radius:99px;background:${i <= ph.i ? "linear-gradient(90deg,#5b8cff,#2b5ce6)" : "#eef2f9"}"></div>
+            <div class="tiny" style="margin-top:8px;color:${i === ph.i ? "var(--brand)" : "var(--muted)"};font-weight:${i === ph.i ? 600 : 400}">${t}</div>
+          </div>`).join("")}
+        </div>
+        <hr class="sep">
+        <div class="kv"><span>每日可用时长</span><b>${(S.profile.dailyMin / 60).toFixed(1)} 小时</b></div>
+        <div class="kv"><span>知识图谱规模</span><b>${SUBJECTS.length} 科目 · ${CHAPTERS.length} 章节 · ${NODES.length} 知识点</b></div>
+        <div class="kv"><span>先修依赖边</span><b>${NODES.reduce((a, n) => a + n.pre.length, 0)} 条</b></div>
+        <div class="kv"><span>目标掌握度</span><b>${pct(S.profile.targetMastery)}%</b></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 学习画像 ---------- */
+function radarSVG(vals, labels){
+  const cx = 118, cy = 112, R = 80, n = vals.length;
+  const pt = (i, r) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  };
+  let grid = "";
+  [0.25, 0.5, 0.75, 1].forEach(k => {
+    const p = Array.from({ length:n }, (_, i) => pt(i, R * k).join(",")).join(" ");
+    grid += `<polygon points="${p}" fill="none" stroke="#e7ecf6" stroke-width="1"/>`;
+  });
+  const shape = Array.from({ length:n }, (_, i) => pt(i, R * clamp(vals[i], .05, 1)).join(",")).join(" ");
+  const dots = Array.from({ length:n }, (_, i) => {
+    const [x, y] = pt(i, R * clamp(vals[i], .05, 1));
+    return `<circle cx="${x}" cy="${y}" r="3.6" fill="#fff" stroke="#2b5ce6" stroke-width="2"/>`;
+  }).join("");
+  const labs = Array.from({ length:n }, (_, i) => {
+    const [x, y] = pt(i, R + 22);
+    return `<text x="${x}" y="${y}" font-size="11" fill="#7d8aa1" text-anchor="middle">${labels[i]}</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 236 232" width="100%" height="228">${grid}
+    <polygon points="${shape}" fill="rgba(43,92,230,.16)" stroke="#2b5ce6" stroke-width="2" stroke-linejoin="round"/>${dots}${labs}</svg>`;
+}
+
+function tagsOf(){
+  const arr = SUBJECTS.map(s => ({ s, m: avgMastery(s.nodes) })).sort((a, b) => b.m - a.m);
+  const tags = [];
+  const best = arr[0], worst = arr[arr.length - 1];
+  tags.push({ t: `${best.s.short} 相对优势`, c: "ok" });
+  if(worst.m < 0.5) tags.push({ t: `${worst.s.short} 短板`, c: "bad" });
+  const comps = S.history.map(h => h.completion).filter(v => v > 0);
+  const avgComp = comps.length ? comps.reduce((a, b) => a + b, 0) / comps.length : 0;
+  if(avgComp >= .85) tags.push({ t: "执行稳健型", c: "" });
+  else if(avgComp >= .6) tags.push({ t: "执行波动型", c: "warn" });
+  else if(comps.length) tags.push({ t: "执行偏弱", c: "warn" });
+  if(Object.keys(S.records).length / NODES.length < .3) tags.push({ t: "冷启动阶段", c: "grey" });
+  if(daysLeft() < 90) tags.push({ t: "冲刺期", c: "warn" });
+  const mean = avgMastery();
+  tags.push({ t: mean >= .7 ? "整体达标" : mean >= .5 ? "整体中等" : "基础待夯实", c: mean >= .7 ? "ok" : "grey" });
+  return tags;
+}
+
+function vProfile(){
+  const p = S.profile;
+  const cap = s => {
+    const m = avgMastery(s.nodes), acc = accuracyOf(s.id), sp = speedOf(s.id);
+    return `<tr>
+      <td><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:${s.color};margin-right:7px"></span><b style="font-weight:600">${s.name}</b></td>
+      <td style="width:150px"><div class="row"><span style="flex:1">${bar(m, s.color)}</span><span class="mono tiny" style="width:34px;text-align:right">${pct(m)}%</span></div></td>
+      <td class="mono">${acc === null ? "—" : pct(acc) + "%"}</td>
+      <td class="mono">${sp === null ? "—" : sp.toFixed(1) + " 分/题"}</td>
+      <td class="mono" style="white-space:nowrap">${practicedOf(s.id)} / ${s.nodes.length}</td>
+      <td>${GROUPS[s.id].map(g => `<span class="chip grey" style="margin:2px 4px 2px 0">${g}</span>`).join("")}</td>
+    </tr>`;
+  };
+  const tags = tagsOf();
+  const allHist = S.history;
+  const avgComp = allHist.length ? allHist.reduce((a, h) => a + (h.completion || 0), 0) / allHist.length : 0;
+  const sumMin = allHist.reduce((a, h) => a + (h.minutes || 0), 0);
+
+  return `
+  <div class="grid g-1-2">
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><h3>画像标签</h3><span class="hint">由画像数据自动生成</span></div>
+        <div style="padding:14px 18px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">${tags.map(t => `<span class="chip ${t.c}">${t.t}</span>`).join("")}</div>
+          <p class="tiny muted" style="margin-top:12px;line-height:1.8">当前处于<b style="color:var(--ink)">${phaseOf().k}</b>，整体掌握度 ${pct(avgMastery())}%，距目标 ${pct(p.targetMastery)}% 还差 ${Math.max(0, pct(p.targetMastery - avgMastery()))} 个百分点。系统会优先把时间投向「高缺口 × 高性价比」的知识点，并保证先修顺序。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>能力雷达</h3><span class="hint">四科掌握度</span></div>
+        <div style="padding:6px 10px 12px">${radarSVG(SUBJECTS.map(s => avgMastery(s.nodes)), SUBJECTS.map(s => s.short))}</div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>行为属性</h3></div>
+        <div style="padding:8px 18px 14px">
+          <div class="kv"><span>连续打卡</span><b>${streak()} 天</b></div>
+          <div class="kv"><span>平均日完成率</span><b>${avgComp ? pct(avgComp) + "%" : "—"}</b></div>
+          <div class="kv"><span>累计学习时长</span><b>${(sumMin / 60).toFixed(1)} 小时</b></div>
+          <div class="kv"><span>累计练习次数</span><b>${Object.values(S.records).reduce((a, r) => a + r.n, 0)} 次</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><h3>基础属性</h3><span class="hint">决定时间预算与路径边界</span></div>
+        <div style="padding:16px 20px">
+          <div class="grid g2">
+            <div class="field"><label>姓名</label><input class="input" value="${esc(p.name)}" onchange="App.setP('name',this.value)"></div>
+            <div class="field"><label>目标院校</label><input class="input" value="${esc(p.school)}" onchange="App.setP('school',this.value)"></div>
+            <div class="field"><label>报考专业</label><input class="input" value="${esc(p.major)}" onchange="App.setP('major',this.value)"></div>
+            <div class="field"><label>初试日期</label><input type="date" class="input" value="${p.examDate}" onchange="App.setP('examDate',this.value)"></div>
+          </div>
+          <div class="field" style="margin-top:14px"><label>科目组合</label><input class="input" value="${esc(p.combo)}" onchange="App.setP('combo',this.value)"></div>
+          <div class="grid g2" style="margin-top:16px">
+            <div>
+              <div class="between" style="margin-bottom:8px"><span class="tiny muted">每日可用时长</span><b class="tiny" id="lab-dailyMin">${(p.dailyMin / 60).toFixed(1)} 小时</b></div>
+              <input type="range" min="120" max="600" step="30" value="${p.dailyMin}" oninput="App.setP('dailyMin',this.value,1)">
+            </div>
+            <div>
+              <div class="between" style="margin-bottom:8px"><span class="tiny muted">目标掌握度</span><b class="tiny" id="lab-targetMastery">${pct(p.targetMastery)}%</b></div>
+              <input type="range" min="0.6" max="0.95" step="0.01" value="${p.targetMastery}" oninput="App.setP('targetMastery',this.value,1)">
+            </div>
+          </div>
+          <div class="field" style="margin-top:14px;max-width:220px"><label>每周休息日</label>
+            <select class="input" onchange="App.setP('restDay',this.value)">
+              ${WEEK.map((w, i) => `<option value="${i}" ${i === p.restDay ? "selected" : ""}>周${w}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>初始测评基线</h3><span class="hint">冷启动先验，随练习增量更新</span></div>
+        <div style="padding:16px 20px">
+          ${SUBJECTS.map(s => `<div class="slider-row" style="margin-bottom:12px">
+            <span class="tiny muted">${s.name}</span>
+            <input type="range" min="10" max="90" step="1" value="${p.baseline[s.id]}" oninput="App.setP('baseline.${s.id}',this.value,1)">
+            <b class="tiny mono" id="lab-baseline.${s.id}">${p.baseline[s.id]}</b>
+          </div>`).join("")}
+          <p class="tiny muted" style="margin-top:6px">先验以等效题量 κ=2.2 参与难度加权估计，练得越多先验影响越小。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>能力属性明细</h3><span class="hint">掌握度 / 正确率 / 作答速度</span></div>
+        <div class="scroll-x">
+          <table>
+            <thead><tr><th>科目</th><th>掌握度</th><th>正确率</th><th>作答速度</th><th>已练</th><th>模块</th></tr></thead>
+            <tbody>${SUBJECTS.map(cap).join("")}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 知识图谱 ---------- */
+function vGraph(){
+  const sid = App.graphSub || "math";
+  const sub = SUB[sid];
+  const NW = 178, NH = 60, GX = 14, ROW_H = 118, LAB_H = 22, LEFT = 4, TOP = 10;
+  const pos = {};
+  let maxCol = 1;
+  sub.chapters.forEach((ch, ci) => {
+    ch.kps.forEach((k, ki) => {
+      pos[sid + "-" + ci + "-" + ki] = { x: LEFT + ki * (NW + GX), y: TOP + ci * ROW_H + LAB_H };
+    });
+    maxCol = Math.max(maxCol, ch.kps.length);
+  });
+  const W = LEFT + maxCol * (NW + GX) + 6;
+  const H = TOP + sub.chapters.length * ROW_H + 16;
+
+  const edges = [];
+  sub.chapters.forEach((ch, ci) => ch.kps.forEach((k, ki) => {
+    const to = sid + "-" + ci + "-" + ki, a = pos[to];
+    NODE[to].pre.forEach(pid => {
+      const b = pos[pid]; if(!b || !a) return;
+      let d;
+      if(Math.abs(a.y - b.y) < 2){
+        d = `M${b.x + NW},${b.y + NH / 2} L${a.x - 2},${a.y + NH / 2}`;
+      }else if(a.y > b.y){
+        const y1 = b.y + NH, y2 = a.y - 2;
+        d = `M${b.x + NW / 2},${y1} C${b.x + NW / 2},${y1 + 26} ${a.x + NW / 2},${y2 - 26} ${a.x + NW / 2},${y2}`;
+      }else{
+        d = `M${b.x + NW},${b.y + NH / 2} C${b.x + NW + 24},${b.y + NH / 2} ${a.x + NW / 2},${a.y - 10} ${a.x + NW / 2},${a.y}`;
+      }
+      edges.push(`<path d="${d}" fill="none" stroke="#dbe4f3" stroke-width="1.2" marker-end="url(#arw)"/>`);
+    });
+  }));
+
+  const nodes = sub.chapters.map((ch, ci) => {
+    const label = `<text class="kg-chap-lab" x="${LEFT}" y="${TOP + ci * ROW_H + 14}">${ci + 1}. ${esc(ch.name)}</text>
+      <line x1="${LEFT}" y1="${TOP + ci * ROW_H + LAB_H - 5}" x2="${W - 10}" y2="${TOP + ci * ROW_H + LAB_H - 5}" stroke="#f0f4fb"/>`;
+    const cards = ch.kps.map((k, ki) => {
+      const id = sid + "-" + ci + "-" + ki, n = NODE[id], p = pos[id];
+      const m = mastery(id), c = masteryColor(m);
+      const nm = k[0].length > 13 ? k[0].slice(0, 12) + "…" : k[0];
+      return `<g class="kg-node" onclick="App.node('${id}')">
+        <title>${esc(k[0])}｜掌握 ${pct(m)}%｜难度 ${n.d}｜考频 ${n.f}</title>
+        <rect x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="10" fill="#fff" stroke="#e7ecf6" stroke-width="1.2"/>
+        <rect x="${p.x}" y="${p.y}" width="3.5" height="${NH}" rx="2" fill="${c}"/>
+        <text x="${p.x + 14}" y="${p.y + 23}" font-size="12" fill="#16233f" font-weight="500">${esc(nm)}</text>
+        <text x="${p.x + 14}" y="${p.y + 41}" font-size="9.5" fill="#94a1b6">难度 ${n.d.toFixed(2)} · 考频 ${n.f.toFixed(2)}</text>
+        <text x="${p.x + NW - 12}" y="${p.y + 41}" font-size="10.5" fill="${c}" text-anchor="end" font-weight="600">${pct(m)}%</text>
+        <rect x="${p.x + 14}" y="${p.y + 46}" width="${NW - 28}" height="3.5" rx="2" fill="#f0f4fb"/>
+        <rect x="${p.x + 14}" y="${p.y + 46}" width="${(NW - 28) * clamp(m, 0, 1)}" height="3.5" rx="2" fill="${c}"/>
+      </g>`;
+    }).join("");
+    return label + cards;
+  }).join("");
+
+  const mastered = sub.nodes.filter(n => mastery(n.id) >= 0.7).length;
+
+  return `
+  <div class="card">
+    <div class="card-h" style="flex-wrap:wrap">
+      <div class="seg">${SUBJECTS.map(s => `<button class="${s.id === sid ? "on" : ""}" onclick="App.graph('${s.id}')">${s.name}</button>`).join("")}</div>
+      <div class="right">
+        <span class="chip grey">章节 ${sub.chapters.length}</span>
+        <span class="chip grey">知识点 ${sub.nodes.length}</span>
+        <span class="chip ok">已达 ${mastered}</span>
+      </div>
+    </div>
+    <div class="legend" style="padding:12px 20px 0">
+      <span class="tiny muted">掌握度：</span>
+      <span><i style="background:#e05555"></i>＜35%</span>
+      <span><i style="background:#e2833d"></i>35–55%</span>
+      <span><i style="background:#cfae33"></i>55–70%</span>
+      <span><i style="background:#2b9bd6"></i>70–85%</span>
+      <span><i style="background:#14a06f"></i>≥85%</span>
+      <span class="tiny muted" style="margin-left:auto">箭头为先修依赖，点击卡片查看四级结构与练习入口</span>
+    </div>
+    <div class="kg-wrap">
+      <svg class="kg-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+        <defs><marker id="arw" viewBox="0 0 8 8" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L6,3 L0,6 z" fill="#c3d0e6"/></marker></defs>
+        ${edges.join("")}${nodes}
+      </svg>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:16px">
+    ${SUBJECTS.map(s => `<div class="card pad" style="cursor:pointer" onclick="App.graph('${s.id}')">
+      <div class="between"><b style="font-size:13px">${s.name}</b><span class="tiny mono" style="color:${masteryColor(avgMastery(s.nodes))};font-weight:600">${pct(avgMastery(s.nodes))}%</span></div>
+      <div style="margin:8px 0 6px">${bar(avgMastery(s.nodes), s.color)}</div>
+      <div class="tiny muted"><span>${s.nodes.length} 个知识点 · ${GROUPS[s.id].length} 个模块</span></div>
+    </div>`).join("")}
+  </div>`;
+}
+
+/* ---------- 路径规划 ---------- */
+function vPlan(){
+  const p = S.profile, plan = S.plan;
+  const wsum = p.weights.gap + p.weights.freq + p.weights.fit + p.weights.pre;
+  const wSlider = (key, label) => `<div class="slider-row" style="margin-bottom:11px">
+      <span class="tiny muted">${label}</span>
+      <input type="range" min="0" max="1" step="0.02" value="${p.weights[key]}" oninput="App.setP('weights.${key}',this.value,1)">
+      <b class="tiny mono" id="lab-weights.${key}">${Math.round(p.weights[key] / wsum * 100)}%</b>
+    </div>`;
+
+  let planHtml = `<div class="empty">还没有生成学习路径<br><button class="btn primary sm" style="margin-top:12px" onclick="App.genPlan()">根据当前画像生成</button></div>`;
+  if(plan){
+    const shown = App.planDays || 7;
+    planHtml = plan.days.slice(0, shown).map((d, i) => {
+      if(!d.items.length){
+        return `<div class="plan-day" style="opacity:.75"><div class="dh"><b>${mmdd(d.date)}</b><span class="tiny muted">${weekName(d.date)}</span>
+          <span class="sum">${d.sprint ? "真题冲刺日（套卷 / 错题复盘）" : "休息 / 机动日"}</span></div></div>`;
+      }
+      return `<div class="plan-day">
+        <div class="dh"><b>${i === 0 ? "今天 · " : ""}${mmdd(d.date)}</b><span class="tiny muted">${weekName(d.date)}</span>
+          ${i === 0 ? `<span class="chip">第 1 天</span>` : ""}
+          <span class="sum">${d.items.length} 项 · ${Math.round(d.load / 60 * 10) / 10} 小时</span></div>
+        ${d.items.map((it, k) => {
+          const n = NODE[it.id];
+          return `<div class="plan-item" style="cursor:pointer" onclick="App.explain('${d.date}','${it.id}')">
+            <span class="idx">${k + 1}</span>
+            <span class="pn" title="${esc(n.name)}">${esc(n.name)}</span>
+            <span class="tiny muted" style="white-space:nowrap">${n.subjectName} · 掌握 ${pct(mastery(it.id))}%</span>
+            <span class="tag ${it.type}">${Algo.typeName(it.type)}</span>
+            <span class="pm">${it.min}′</span>
+          </div>`;
+        }).join("")}
+      </div>`;
+    }).join("");
+    if(shown < plan.days.length){
+      planHtml += `<div style="text-align:center;padding:14px"><button class="btn sm" onclick="App.moreDays()">显示更多（共 ${plan.days.length} 天）</button></div>`;
+    }
+  }
+
+  return `
+  <div class="grid g-1-2">
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><h3>规划参数</h3></div>
+        <div style="padding:16px 18px">
+          <div class="between" style="margin-bottom:8px"><span class="tiny muted">每日可用时长</span><b class="tiny" id="lab2-dailyMin">${(p.dailyMin / 60).toFixed(1)} 小时</b></div>
+          <input type="range" min="120" max="600" step="30" value="${p.dailyMin}" oninput="App.setP('dailyMin',this.value,1,'lab2-dailyMin')">
+          <div class="between" style="margin:14px 0 8px"><span class="tiny muted">目标掌握度</span><b class="tiny" id="lab2-targetMastery">${pct(p.targetMastery)}%</b></div>
+          <input type="range" min="0.6" max="0.95" step="0.01" value="${p.targetMastery}" oninput="App.setP('targetMastery',this.value,1,'lab2-targetMastery')">
+          <div class="between" style="margin:14px 0 8px"><span class="tiny muted">单科单日占比上限</span><b class="tiny" id="lab2-subjectCap">${p.subjectCap}%</b></div>
+          <input type="range" min="40" max="80" step="5" value="${p.subjectCap}" oninput="App.setP('subjectCap',this.value,1,'lab2-subjectCap')">
+          <div class="between" style="margin:14px 0 8px"><span class="tiny muted">规划窗口（滚动周期）</span><b class="tiny" id="lab2-horizon">${p.horizon} 天</b></div>
+          <input type="range" min="30" max="120" step="15" value="${p.horizon}" oninput="App.setP('horizon',this.value,1,'lab2-horizon')">
+          <p class="tiny muted" style="margin-top:6px">长周期不一次性铺满：按窗口滚动生成，窗口结束或触发条件满足时基于最新掌握度重排。</p>
+          <hr class="sep">
+          <div class="tiny" style="font-weight:600;margin-bottom:10px">优先级权重</div>
+          ${wSlider("gap", "掌握缺口")}
+          ${wSlider("freq", "考频权重")}
+          ${wSlider("fit", "难度匹配")}
+          ${wSlider("pre", "先修就绪")}
+          <p class="tiny muted" style="margin-top:4px;line-height:1.7">得分 S = Σ wᵢ·fᵢ 归一化后排序，先修未就绪的知识点不参与本轮候选。</p>
+          <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="App.genPlan()">${plan ? "重新生成路径" : "生成学习路径"}</button>
+          ${plan ? `<button class="btn" style="width:100%;margin-top:8px;justify-content:center" onclick="App.doReplan()">按当前进度重规划</button>` : ""}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>算法口径</h3></div>
+        <div style="padding:10px 18px 16px" class="tiny muted">
+          <div class="kv"><span>掌握度</span><b>难度加权 W=1.5d ＋ 先验 κ=1.4</b></div>
+          <div class="kv"><span>遗忘衰减</span><b>τ = 0.0045 / 天</b></div>
+          <div class="kv"><span>任务时长</span><b>20–60 分钟（按难度与阶段）</b></div>
+          <div class="kv"><span>约束</span><b>先修拓扑 · 日上限 · 科目均衡</b></div>
+          <div class="kv"><span>重规划</span><b>保留 2 天，限制改动幅度</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><h3>计划概览</h3><span class="hint">${plan ? "生成于 " + plan.at : "未生成"}</span>
+          ${plan ? `<div class="right"><span class="chip">${plan.days.length} 个学习日</span><span class="chip ok">${plan.totalItems} 项任务</span></div>` : ""}</div>
+        ${plan ? `<div style="padding:14px 20px">
+          <div class="grid g4" style="gap:10px">
+            <div><div class="tiny muted">窗口任务</div><div class="mono" style="font-size:18px;font-weight:700">${plan.totalItems}</div></div>
+            <div><div class="tiny muted">覆盖知识点</div><div class="mono" style="font-size:18px;font-weight:700">${plan.covered}<span class="tiny" style="color:var(--muted)">/${NODES.length}</span></div></div>
+            <div><div class="tiny muted">总投入</div><div class="mono" style="font-size:18px;font-weight:700">${Math.round(plan.totalMin / 60)}<span class="tiny"> h</span></div></div>
+            <div><div class="tiny muted">真题 / 机动日</div><div class="mono" style="font-size:18px;font-weight:700">${plan.sprintDays}<span class="tiny"> 天</span></div></div>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+            <span class="chip grey">窗口 ${plan.horizon} 天（滚动）</span>
+            ${plan.left ? `<span class="chip warn">仍有 ${plan.left} 个知识点未达 ${pct(p.targetMastery)}%，下个窗口继续</span>`
+              : `<span class="chip ok">本轮全部知识点已达目标掌握度</span>`}
+          </div>
+        </div>` : ""}
+      </div>
+      <div class="stack" style="gap:10px">${planHtml}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 今日任务 ---------- */
+function vTasks(){
+  const items = todayItems();
+  const checks = S.checks[TODAY] || {};
+  const done = items.filter(it => checks[it.id]).length;
+  const comp = items.length ? done / items.length : 0;
+  const alerts = Algo.detect();
+  const list = items.length ? items.map(it => {
+    const n = NODE[it.id], c = checks[it.id];
+    const m = mastery(it.id);
+    return `<div class="task ${c ? "done" : ""}">
+      <div class="tick">${c ? "✓" : ""}</div>
+      <div class="t-body">
+        <div class="t-name">${esc(n.name)}
+          <span class="tag ${it.type}">${Algo.typeName(it.type)}</span>
+          <span class="chip grey" style="font-size:10.5px">${n.subjectName}</span></div>
+        <div class="t-meta">
+          <span>建议 ${it.min} 分钟</span>
+          <span>掌握 ${pct(m)}%</span>
+          <span>难度 ${n.d.toFixed(2)} · 考频 ${n.f.toFixed(2)}</span>
+          <span>题型 ${n.types.join(" / ")}</span>
+        </div>
+      </div>
+      <div class="t-acts">
+        ${c ? `<span class="chip ${c.x >= .8 ? "ok" : c.x >= .5 ? "" : "warn"}">${c.x >= .8 ? "熟练" : c.x >= .5 ? "一般" : "不会"}</span>
+              <button class="btn sm ghost" onclick="App.uncheck('${it.id}')">撤销</button>`
+            : `<button class="btn sm" onclick="App.check('${it.id}',1,${it.min})">熟练</button>
+               <button class="btn sm" onclick="App.check('${it.id}',0.62,${it.min})">一般</button>
+               <button class="btn sm" onclick="App.check('${it.id}',0.15,${it.min})">不会</button>`}
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty">今天没有排任务，先去生成学习路径<br><button class="btn primary sm" style="margin-top:12px" onclick="App.go('plan')">路径规划</button></div>`;
+
+  return `
+  <div class="grid g-2-1">
+    <div class="card">
+      <div class="card-h"><h3>${mmdd(TODAY)} ${weekName(TODAY)}</h3>
+        <span class="hint">自评三档会按难度加权更新掌握度</span>
+        <div class="right"><span class="chip">${done}/${items.length || 0}</span></div></div>
+      <div style="padding:16px 20px;display:flex;flex-direction:column;gap:10px">${list}</div>
+      ${items.length ? `<div style="padding:0 20px 18px">
+        <div class="between" style="margin-bottom:8px"><span class="tiny muted">今日完成度</span><b class="tiny mono">${pct(comp)}%</b></div>
+        ${bar(comp)}
+        <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="App.submitDay()">提交今日打卡</button>
+      </div>` : ""}
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><h3>今日统计</h3></div>
+        <div style="padding:8px 18px 14px">
+          <div class="kv"><span>已完成</span><b>${done} 项</b></div>
+          <div class="kv"><span>累计用时</span><b>${Object.values(checks).reduce((a, c) => a + (c.min || 0), 0)} 分钟</b></div>
+          <div class="kv"><span>计划用时</span><b>${items.reduce((a, it) => a + it.min, 0)} 分钟</b></div>
+          <div class="kv"><span>连续打卡</span><b>${streak()} 天</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>重规划触发器</h3><div class="right">${alerts.length ? `<span class="chip warn">${alerts.length}</span>` : `<span class="chip ok">未触发</span>`}</div></div>
+        <div style="padding:12px 18px 16px" class="tiny">
+          <div class="kv"><span>连续两天完成率 &lt; 60%</span><b style="color:${alerts.some(a => a.k === "执行偏离") ? "var(--warn)" : "var(--muted)"}">${alerts.some(a => a.k === "执行偏离") ? "已触发" : "正常"}</b></div>
+          <div class="kv"><span>测评偏离（高估 ≥3 个）</span><b style="color:${alerts.some(a => a.k === "测评偏离") ? "var(--warn)" : "var(--muted)"}">${alerts.some(a => a.k === "测评偏离") ? "已触发" : "正常"}</b></div>
+          <div class="kv"><span>时间预算不足</span><b style="color:${alerts.some(a => a.k === "预算不足") ? "var(--warn)" : "var(--muted)"}">${alerts.some(a => a.k === "预算不足") ? "已触发" : "正常"}</b></div>
+          ${alerts.length ? `<button class="btn sm" style="margin-top:12px" onclick="App.doReplan()">执行重规划</button>` : `<p class="muted" style="margin-top:10px">满足任一条件时提示重规划，并保留近 2 天计划以抑制反复调整。</p>`}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>自评口径</h3><span class="hint">三档即一次练习记录</span></div>
+        <div style="padding:10px 18px 16px" class="tiny">
+          <div class="kv"><span>熟练</span><b class="mono">x = 1.00</b></div>
+          <div class="kv"><span>一般</span><b class="mono">x = 0.62</b></div>
+          <div class="kv"><span>不会</span><b class="mono">x = 0.15</b></div>
+          <p class="muted" style="margin-top:10px;line-height:1.75">自评按难度加权写入作答序列，M=(κp+Σwd·x)/(κ+Σwd)，κ=1.4、w=1.5d。撤销打卡会同时回滚该条记录。</p>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 复盘与实验 ---------- */
+function lineChart(rows){
+  const W = 620, H = 190, PX = 34, PY = 22;
+  const data = rows.length ? rows : [{ date:TODAY, avg:avgMastery() }];
+  const n = data.length;
+  const X = i => PX + (n === 1 ? (W - 2 * PX) / 2 : i * (W - 2 * PX) / (n - 1));
+  const Y = v => H - PY - clamp(v, 0, 1) * (H - 2 * PY);
+  const line = data.map((d, i) => `${i ? "L" : "M"}${X(i)},${Y(d.avg)}`).join(" ");
+  const area = `${line} L${X(n - 1)},${H - PY} L${X(0)},${H - PY} Z`;
+  const dots = data.map((d, i) => `<circle cx="${X(i)}" cy="${Y(d.avg)}" r="3" fill="#fff" stroke="#2b5ce6" stroke-width="2"><title>${d.date} ${pct(d.avg)}%</title></circle>`).join("");
+  const labels = data.filter((d, i) => i % Math.max(1, Math.ceil(n / 6)) === 0 || i === n - 1)
+    .map(d => `<text x="${X(data.indexOf(d))}" y="${H - 6}" font-size="9.5" fill="#94a1b6" text-anchor="middle">${d.date.slice(5)}</text>`).join("");
+  const grid = [0, .25, .5, .75, 1].map(v => `<line x1="${PX}" y1="${Y(v)}" x2="${W - 10}" y2="${Y(v)}" stroke="#f0f4fb"/>
+    <text x="${PX - 8}" y="${Y(v) + 3}" font-size="9" fill="#b6c0d0" text-anchor="end">${pct(v)}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${grid}
+    <path d="${area}" fill="rgba(43,92,230,.08)"/>
+    <path d="${line}" fill="none" stroke="#2b5ce6" stroke-width="2.2" stroke-linejoin="round"/>${dots}${labels}</svg>`;
+}
+
+function vReview(){
+  const hist = S.history.slice(-20);
+  const sim = App.sim;
+  const simHtml = sim ? `
+    <table>
+      <thead><tr><th>策略</th><th>阶段性达标率（掌握 ≥60%）</th><th>平均掌握度</th><th>考频加权掌握度</th><th>45% 达标用时（天）</th><th>计划完成率</th></tr></thead>
+      <tbody>${sim.rows.map(r => `<tr>
+        <td><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:${r.tone};margin-right:7px"></span>${r.name}</td>
+        <td style="width:180px"><div class="row"><span style="flex:1">${bar(r.cover, r.tone)}</span><span class="mono tiny" style="width:38px;text-align:right">${pct(r.cover)}%</span></div></td>
+        <td class="mono">${pct(r.avg)}%</td>
+        <td class="mono">${pct(r.wf)}%</td>
+        <td class="mono">${r.t50 > 0 ? r.t50 + " 天" : "未达成"}</td>
+        <td class="mono">${pct(r.completion)}%</td>
+      </tr>`).join("")}</tbody>
+    </table>
+    <p class="tiny muted" style="padding:10px 20px 14px">仿真设置：同等 ${sim.days} 天、每日容量 ${(S.profile.dailyMin / 60).toFixed(1)}h、执行偏差 13%；虚拟学习者按 sigmoid(3.6·(真实掌握−难度−0.85·缺失先修比例)) 作答，估计器与线上一致。同一随机种子，仅排序策略不同。差距主要来自先修就绪约束与缺口聚焦：先修未达标时后续知识点正确率被显著压低，纯考频或纯教材顺序都难以规避。</p>`
+    : `<div class="empty">尚未运行对照实验<br><button class="btn primary sm" style="margin-top:12px" onclick="App.runSim()">运行三种策略对照仿真</button></div>`;
+
+  return `
+  <div class="grid g-2-1">
+    <div class="card">
+      <div class="card-h"><h3>掌握度趋势</h3><span class="hint">每次打卡记录一次快照</span></div>
+      <div style="padding:10px 14px 6px">${hist.length < 2 ? `<div class="empty">打卡 2 天以上即可看到掌握度趋势</div>` : lineChart(hist)}</div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>当前画像快照</h3></div>
+      <div style="padding:8px 18px 14px">
+        ${SUBJECTS.map(s => `<div style="padding:7px 0">
+          <div class="between"><span class="tiny">${s.name}</span><span class="tiny mono muted">${pct(avgMastery(s.nodes))}%</span></div>
+          <div style="margin-top:5px">${bar(avgMastery(s.nodes), s.color)}</div>
+        </div>`).join("")}
+        <hr class="sep">
+        <div class="kv"><span>平均完成率</span><b>${hist.length ? pct(hist.reduce((a, h) => a + (h.completion || 0), 0) / hist.length) + "%" : "—"}</b></div>
+        <div class="kv"><span>重规划次数</span><b>${S.replan.length}</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-h"><h3>策略对照实验</h3><span class="hint">统一计划 / 贪心顺序 / 本文方法</span>
+      <div class="right"><button class="btn sm primary" onclick="App.runSim()">${sim ? "重新运行" : "运行仿真"}</button></div></div>
+    <div class="scroll-x">${simHtml}</div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-h"><h3>重规划日志</h3><span class="hint">触发条件与调整幅度</span></div>
+    ${S.replan.length ? `<table><thead><tr><th>日期</th><th>触发原因</th><th>保留天数</th><th>调整条目</th><th>计划总量</th></tr></thead>
+      <tbody>${S.replan.map(r => `<tr><td class="mono">${r.at}</td><td>${esc(r.reason)}</td><td class="mono">${r.keep}</td>
+        <td class="mono">${r.changed}</td><td class="mono">${r.total}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="empty">暂无重规划记录</div>`}
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-h"><h3>数据管理</h3><span class="hint">原型数据存于浏览器本地</span></div>
+    <div style="padding:14px 20px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" onclick="App.seedDemo()">载入演示数据</button>
+      <button class="btn" onclick="App.exportJSON()">导出画像与记录 JSON</button>
+      <button class="btn" onclick="App.reset()">清空全部数据</button>
+    </div>
+  </div>`;
+}
+</script>
+<script>
+/* ============ 启动 ============ */
+const App = {
+  graphSub:"math", sim:null, planDays:7,
+
+  go(k){ if(location.hash === "#" + k) render(); else location.hash = k; },
+  graph(sid){ App.graphSub = sid; render(); },
+
+  setP(k, v, num, lab){
+    const parts = k.split(".");
+    let o = S.profile;
+    for(let i = 0; i < parts.length - 1; i++) o = o[parts[i]];
+    const key = parts[parts.length - 1];
+    o[key] = num ? Number(v) : v;
+    save();
+    const el = document.getElementById(lab || ("lab-" + k));
+    if(el){
+      let txt = v;
+      if(k === "dailyMin") txt = (Number(v) / 60).toFixed(1) + " 小时";
+      else if(k === "targetMastery") txt = pct(Number(v)) + "%";
+      else if(k === "subjectCap") txt = v + "%";
+      else if(k === "horizon") txt = v + " 天";
+      else if(k.indexOf("weights.") === 0){
+        const w = { ...S.profile.weights, [key]:Number(v) };
+        const sum = w.gap + w.freq + w.fit + w.pre;
+        txt = Math.round(Number(v) / sum * 100) + "%";
+      }
+      el.textContent = txt;
+    }
+  },
+
+  genPlan(){
+    S.plan = Algo.buildPlan({});
+    App.planDays = 7;
+    snapshot(); save(); render();
+    toast(S.plan.left ? `已生成 ${S.plan.totalItems} 项任务，仍有 ${S.plan.left} 个知识点未能排入` : `已生成 ${S.plan.days.length} 天计划，共 ${S.plan.totalItems} 项任务`);
+  },
+
+  doReplan(){
+    if(!S.plan){ App.genPlan(); return; }
+    const issues = Algo.detect();
+    const reason = issues.length ? issues.map(i => i.t).join("；") : "手动触发重规划";
+    const changed = Algo.replan(reason);
+    snapshot(); save(); render();
+    toast(`已重规划：保留近 2 天安排，调整 ${changed === null ? 0 : Math.ceil(changed / 2)} 个条目`);
+  },
+
+  moreDays(){ App.planDays += 7; render(); },
+
+  node(id){
+    const n = NODE[id], m = mastery(id), c = masteryColor(m), sc = Algo.score(id);
+    const preNames = n.pre.map(p => NODE[p] ? `<span class="chip grey">${esc(NODE[p].name)}</span>` : "").join("");
+    const nexts = NODES.filter(x => x.pre.includes(id)).map(x => `<span class="chip grey">${esc(x.name)}</span>`).join("");
+    const body = `
+      <div class="tiny muted" style="margin-bottom:14px">${n.subjectName} › ${esc(n.chapter)} › 知识点 › 题型</div>
+      <div class="between">
+        <div><div class="tiny muted">掌握度估计</div><div style="font-size:28px;font-weight:800;color:${c};line-height:1.2">${pct(m)}%</div></div>
+        <div style="text-align:right"><div class="tiny muted">已练习</div><div class="mono" style="font-size:18px;font-weight:700">${(S.records[id] || {}).n || 0} 次</div></div>
+      </div>
+      <div style="margin:12px 0 16px">${bar(m, c)}</div>
+      <div class="kv"><span>难度系数</span><b>${n.d.toFixed(2)}</b></div>
+      <div class="kv"><span>考频权重</span><b>${n.f.toFixed(2)}</b></div>
+      <div class="kv"><span>建议安排</span><b>${Algo.duration(id)} 分钟 · ${Algo.typeName(Algo.typeOf(id))}</b></div>
+      <div class="kv"><span>题型层级</span><b>${n.types.join(" / ")}</b></div>
+      <div class="kv"><span>优先级得分</span><b class="mono">${sc.s.toFixed(3)}</b></div>
+      <div class="tiny muted" style="margin-top:6px">分解：缺口 ${sc.parts.gap.toFixed(2)} ＋ 考频 ${sc.parts.freq.toFixed(2)} ＋ 匹配 ${sc.parts.fit.toFixed(2)} ＋ 先修 ${sc.parts.pre.toFixed(2)}</div>
+      <div style="margin-top:16px"><div class="tiny muted" style="margin-bottom:6px">先修依赖</div><div style="display:flex;gap:6px;flex-wrap:wrap">${preNames || '<span class="tiny muted">无（起点知识点）</span>'}</div></div>
+      <div style="margin-top:12px"><div class="tiny muted" style="margin-bottom:6px">直接后继</div><div style="display:flex;gap:6px;flex-wrap:wrap">${nexts || '<span class="tiny muted">无</span>'}</div></div>`;
+    openModal(esc(n.name), body,
+      `<button class="btn" onclick="closeModal()">关闭</button>
+       <button class="btn" onclick="App.prac('${id}',0)">做错了</button>
+       <button class="btn primary" onclick="App.prac('${id}',1)">做对了</button>`);
+  },
+
+  prac(id, ok){
+    practice(id, ok ? 1 : 0.15, Algo.duration(id));
+    snapshot(); save(); closeModal(); render();
+    toast(`已记录练习，掌握度更新为 ${pct(mastery(id))}%`);
+  },
+
+  explain(date, id){
+    const n = NODE[id], sc = Algo.score(id);
+    const body = `
+      <div class="tiny muted" style="margin-bottom:12px">${mmdd(date)} · ${n.subjectName} · ${esc(n.chapter)}</div>
+      <div class="kv"><span>当前掌握度</span><b>${pct(sc.m)}%</b></div>
+      <div class="kv"><span>难度 / 考频</span><b>${n.d.toFixed(2)} / ${n.f.toFixed(2)}</b></div>
+      <div class="kv"><span>排入时长</span><b>${Algo.duration(id)} 分钟（${Algo.typeName(Algo.typeOf(id))}）</b></div>
+      <div class="kv"><span>先修就绪</span><b>${sc.pre ? "已满足" : "未满足（需先补前置）"}</b></div>
+      <hr class="sep">
+      <div class="tiny" style="font-weight:600;margin-bottom:8px">为什么排在这里</div>
+      <div class="kv"><span>掌握缺口贡献</span><b>${sc.parts.gap.toFixed(3)}</b></div>
+      <div class="kv"><span>考频权重贡献</span><b>${sc.parts.freq.toFixed(3)}</b></div>
+      <div class="kv"><span>难度匹配贡献</span><b>${sc.parts.fit.toFixed(3)}</b></div>
+      <div class="kv"><span>先修就绪贡献</span><b>${sc.parts.pre.toFixed(3)}</b></div>
+      <div class="kv"><span>综合得分</span><b class="mono" style="color:var(--brand)">${sc.s.toFixed(3)}</b></div>
+      <p class="tiny muted" style="margin-top:12px;line-height:1.8">先修顺序由拓扑排序保证：只有当全部前置知识点达标（≥55%）或已在本计划更早位置出现时，该知识点才进入候选集；随后按综合得分做时间预算内的贪心装箱，单科单日受占比上限约束。</p>`;
+    openModal("排程依据", body, `<button class="btn" onclick="closeModal()">关闭</button>`);
+  },
+
+  check(id, x, min){
+    const c = S.checks[TODAY] || (S.checks[TODAY] = {});
+    if(c[id]) return;
+    const prev = S.records[id] ? { ...S.records[id] } : null;
+    if(NODE[id]) practice(id, x, min);
+    c[id] = { x, min, prev };
+    snapshot(); save(); render();
+  },
+
+  uncheck(id){
+    const c = S.checks[TODAY]; if(!c || !c[id]) return;
+    if(c[id].prev) S.records[id] = c[id].prev; else delete S.records[id];
+    delete c[id];
+    snapshot(); save(); render(); toast("已撤销该条打卡记录");
+  },
+
+  submitDay(){
+    const comp = completionOf(TODAY) || 0;
+    snapshot(); save();
+    const issues = Algo.detect();
+    if(comp >= 0.8) toast(`打卡完成，今日完成率 ${pct(comp)}%，连续 ${streak()} 天`);
+    else toast(`已记录，完成率 ${pct(comp)}%（低于 80% 不计入连续打卡）`);
+    render();
+    if(issues.some(i => i.k === "执行偏离")){
+      setTimeout(() => { if(confirm("检测到连续任务未完成，是否按当前进度重规划？")) App.doReplan(); }, 500);
+    }
+  },
+
+  runSim(){ App.sim = Algo.simulate(); render(); toast("仿真完成，见下方对照表"); },
+
+  seedDemo(){
+    let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    S.records = {};
+    NODES.forEach(n => {
+      if(rnd() > 0.38) return;
+      const times = 2 + Math.floor(rnd() * 5);
+      let s = 0, sd = 0, c = 0;
+      const pOk = clamp(priorOf(n.subject) - n.d + 0.55, 0.08, 0.9);
+      for(let i = 0; i < times; i++){
+        const ok = rnd() < pOk;
+        const w = n.d * WK;
+        s += w * (ok ? 1 : 0.15); sd += w; c += ok ? 1 : 0;
+      }
+      S.records[n.id] = { n:times, s, sd, c, m:times * 25, last:addDays(TODAY, -Math.floor(rnd() * 16)) };
+    });
+    S.history = Array.from({ length:18 }, (_, i) => {
+      const d = addDays(TODAY, -(17 - i));
+      const cur = avgMastery();
+      return { date:d, avg:Math.max(.18, cur - (17 - i) * 0.011 - rnd() * 0.004), completion:0.6 + rnd() * 0.38, minutes:230 + Math.floor(rnd() * 170) };
+    });
+    S.checks = {};
+    S.replan = [{ at:addDays(TODAY, -6), reason:"测评偏离：3 个知识点掌握度被高估（实测正确率 < 40%）", changed:11, keep:2, total:186 }];
+    S.plan = Algo.buildPlan({});
+    save(); render(); toast("已载入演示数据，可直接演示答辩");
+  },
+
+  exportJSON(){
+    const data = { profile:S.profile, records:S.records, checks:S.checks, history:S.history, replan:S.replan, plan:S.plan };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "学习画像与路径数据.json";
+    a.click();
+    toast("已导出 JSON");
+  },
+
+  reset(){
+    if(!confirm("确认清空当前浏览器中的全部画像、记录与计划？")) return;
+    try{ localStorage.removeItem(LS_KEY); }catch(e){}
+    S = DEFAULT_STATE();
+    App.sim = null; App.planDays = 7;
+    render(); toast("已重置");
+  }
+};
+window.App = App;
+
+function render(){
+  const route = (location.hash || "#dash").slice(1);
+  const r = META[route] ? route : "dash";
+  const [title, sub] = META[r];
+  document.getElementById("pageTitle").textContent = title;
+  document.getElementById("pageSub").textContent = sub;
+
+  const rem = todayItems().length - todayDone();
+  document.getElementById("nav").innerHTML = NAV.map(n =>
+    `<button class="nav-item ${n.k === r ? "on" : ""}" onclick="App.go('${n.k}')">
+      <span class="nav-ico">${n.ico}</span><span>${n.t}</span>${n.k === "tasks" && rem > 0 ? `<span class="dot"></span>` : ""}
+    </button>`).join("");
+
+  document.getElementById("sideName").textContent = S.profile.name || "未命名";
+  document.getElementById("sideAvatar").textContent = (S.profile.name || "考").slice(0, 1);
+  document.getElementById("sideTarget").textContent = S.profile.school + " · " + S.profile.major;
+  document.getElementById("topRight").innerHTML = `
+    <span class="pill">${TODAY} ${weekName(TODAY)}</span>
+    <span class="pill ${daysLeft() < 90 ? "warn" : ""}">距初试 <b>${daysLeft()}</b> 天</span>
+    <button class="btn sm" onclick="App.doReplan()">重规划</button>
+    <button class="btn sm primary" onclick="App.genPlan()">${S.plan ? "更新路径" : "生成路径"}</button>`;
+
+  const map = { dash:vDash, profile:vProfile, graph:vGraph, plan:vPlan, tasks:vTasks, review:vReview };
+  document.getElementById("view").innerHTML = map[r]();
+}
+
+window.addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>
